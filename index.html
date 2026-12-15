@@ -126,6 +126,21 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;heigh
 .htop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;padding:18px 6px}
 .htop .num{font-size:24px}.htop small{color:var(--mut);font-size:12px}
 .hcard{cursor:pointer}
+[hidden]{display:none!important}
+#ov{position:fixed;inset:0;z-index:30;display:none;background:#000a;-webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px);overflow-y:auto}
+#ov.open{display:flex;align-items:center;justify-content:center}
+.ovc{width:100%;max-width:480px;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 20px)}
+.ovc.ctr{display:flex;flex-direction:column;align-items:center;text-align:center}
+.su{background:#151515e6}
+.su .today small{display:block;color:var(--mut);font-weight:600;font-size:17px;margin-top:4px}
+.sug{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px;background:#0f0f0f;padding:22px 24px}
+.sug small{display:block;color:var(--mut);font-size:13px}
+.sug b{font-stretch:125%;font-weight:800;font-size:28px}
+#flame.pop{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+#flN{transition:transform .25s}
+#flN.bump{transform:scale(1.35);color:var(--acc)}
+@media (prefers-reduced-motion:reduce){#flame.pop{animation:none}#flN{transition:none}}
 @media (prefers-reduced-motion:reduce){#pad{transition:none}}
 </style>
 </head>
@@ -179,6 +194,24 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;heigh
     <button class="btn" id="setDone">Satz fertig</button>
     <button class="btn p" id="endBtn">Beenden</button>
   </div>
+</div>
+
+<div id="ov">
+  <div id="ovSum" class="ovc">
+    <section class="card su">
+      <div class="today"><div class="big" id="suN">0</div><div><span style="font-size:26px">Liegestütze</span><small id="suD"></small><small id="suT"></small></div></div>
+      <div class="sug">
+        <div><small>Gesamtzeit</small><b id="suTot"></b></div>
+        <div><small>Pause</small><b id="suRest"></b></div>
+        <div><small>Sätze</small><b id="suSets"></b></div>
+        <div style="grid-column:1/-1"><small>Ø Dauer pro Liegestütz</small><b id="suAvg"></b></div>
+      </div>
+    </section>
+    <div style="display:flex;justify-content:flex-end;margin:6px 0 22px"><button class="ib" id="suShare" aria-label="Teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
+    <button class="btn wide" id="suNext">Weiter</button>
+  </div>
+  <div id="ovFlame" class="ovc ctr" hidden><svg id="flame" viewBox="0 0 120 140" width="130"><path d="M62 4C40 22 18 46 18 82a42 42 0 0 0 84 0c0-30-14-52-30-66-2 14-8 22-14 26 4-14 4-28 4-38z" fill="#ff5a1f"/><path d="M60 64c-10 10-16 18-16 28a16 16 0 0 0 32 0c0-6-3-12-7-16-1 5-4 9-8 10 2-8 1-15-1-22z" fill="#050505"/></svg><div id="flN" class="num" style="font-size:96px;margin-top:24px">0</div></div>
+  <div id="ovStreak" class="ovc ctr" hidden><svg viewBox="0 0 120 140" width="120"><path d="M62 4C40 22 18 46 18 82a42 42 0 0 0 84 0c0-30-14-52-30-66-2 14-8 22-14 26 4-14 4-28 4-38z" fill="#ff5a1f"/><path d="M60 64c-10 10-16 18-16 28a16 16 0 0 0 32 0c0-6-3-12-7-16-1 5-4 9-8 10 2-8 1-15-1-22z" fill="#050505"/></svg><h2 id="skT" class="num" style="font-size:32px;margin:28px 0 10px"></h2><p style="color:var(--mut);margin:0 0 36px;max-width:300px">Erreiche jeden Tag dein Ziel, um deine Serie weiter auszubauen.</p><button class="btn wide" id="skDone">Erledigt</button></div>
 </div>
 
 <div class="page" id="pSet" role="dialog" aria-label="Einstellungen">
@@ -240,6 +273,12 @@ function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({days,goal,sens,
 function saveDay(k){saveLocal()}
 function saveGoal(){saveLocal()}
 
+function streak(){
+  const c=new Date();c.setHours(12);let st=0;
+  if(sum(days[key(c)])<goal)c.setDate(c.getDate()-1);
+  while(sum(days[key(c)])>=goal&&st<5000){st++;c.setDate(c.getDate()-1)}
+  return st;
+}
 function render(){
   const now=new Date(),tk=key(now);
   const today=sum(days[tk]);
@@ -268,9 +307,7 @@ function render(){
   }
   $('week').innerHTML=h;
   // streak: consecutive days with goal reached, today counts if reached, else start from yesterday
-  let st=0;const c=new Date(now);c.setHours(12);
-  if(today<goal)c.setDate(c.getDate()-1);
-  while(sum(days[key(c)])>=goal&&st<5000){st++;c.setDate(c.getDate()-1)}
+  const st=streak();
   $('sN').textContent=st;$('streak').classList.toggle('on',st>0);
   // goal ring
   $('gNow').textContent=fmt(today);$('gGoal').textContent='/ '+goal;
@@ -433,18 +470,74 @@ function trUI(){
 }
 function stopRest(){clearInterval(restT);restT=null;$('rest').textContent=''}
 function startRest(){stopRest();restStart=Date.now();const tick=()=>{const s=Math.floor((Date.now()-restStart)/1000);$('rest').textContent='Pause '+Math.floor(s/60)+':'+pad2(s%60)};tick();restT=setInterval(tick,1000)}
-let wl=null;
-$('startBtn').onclick=async()=>{cur=0;setNo=1;stopRest();trUI();$('tr').classList.add('open');beep(660);
+let wl=null,wStart=0,wRest=0,wSets=[],wStreak0=0;
+$('startBtn').onclick=async()=>{cur=0;setNo=1;wStart=Date.now();wRest=0;wSets=[];wStreak0=streak();stopRest();trUI();$('tr').classList.add('open');beep(660);
   try{wl=await navigator.wakeLock.request('screen')}catch(e){wl=null}
   if(camOn)camStart();else{$('cst').textContent='Zum Zählen aufs Display tippen';$('vid').style.display='none';$('meter').style.display='none'}};
-function count(){const t=Date.now();if(t-last<400)return;last=t;if(restT)stopRest();cur++;trUI();beep(880);const p=$('pad');p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),140)}
+function count(){const t=Date.now();if(t-last<400)return;last=t;if(restT){wRest+=t-restStart;stopRest()}cur++;trUI();beep(880);const p=$('pad');p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),140)}
 $('pad').addEventListener('pointerdown',e=>{
   e.preventDefault();count();
 });
 $('minus').onclick=()=>{if(cur>0){cur--;trUI()}};
-function finishSet(){if(cur>0){addSet(cur);setNo++;cur=0;trUI();startRest();beep(520)}}
+function finishSet(){if(cur>0){wSets.push(cur);addSet(cur);setNo++;cur=0;trUI();startRest();beep(520)}}
 $('setDone').onclick=finishSet;
-$('endBtn').onclick=()=>{finishSet();stopRest();camStop();try{wl&&wl.release()}catch(e){}$('tr').classList.remove('open')};
+$('endBtn').onclick=()=>{finishSet();stopRest();camStop();try{wl&&wl.release()}catch(e){}$('tr').classList.remove('open');
+  if(!wSets.length)return;
+  const end=Date.now(),reps=wSets.reduce((a,b)=>a+b,0),tot=end-wStart,act=Math.max(0,tot-wRest);
+  const w={s:wStart,e:end,r:wRest,sets:wSets.slice()};
+  const k=key(new Date(wStart));if(days[k]){days[k]={...days[k],w:[...(days[k].w||[]),w]};saveLocal()}
+  showSummary({reps,start:wStart,tot,rest:wRest,sets:wSets.slice(),avg:act/reps/1000},wStreak0,streak());
+};
+
+// ---------- Zusammenfassung & Serie ----------
+const dur=ms=>{const s=Math.round(ms/1000);return s<60?s+'s':Math.floor(s/60)+'m '+pad2(s%60)+'s'};
+let sum0=null;
+function showSummary(x,s0,s1){
+  sum0=x;
+  const d=new Date(x.start);
+  $('suN').textContent=x.reps;
+  $('suD').textContent=d.toLocaleDateString('de-DE',{day:'numeric',month:'long'});
+  $('suT').textContent=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+  $('suTot').textContent=dur(x.tot);$('suRest').textContent=dur(x.rest);
+  $('suSets').textContent=x.sets.join(', ');
+  $('suAvg').textContent=x.avg.toFixed(2).replace('.',',')+'s';
+  $('ov').dataset.s0=s0;$('ov').dataset.s1=s1;
+  ovStep('ovSum');
+}
+function ovStep(id){
+  $('ov').classList.add('open');
+  for(const e of ['ovSum','ovFlame','ovStreak'])$(e).hidden=e!==id;
+}
+const ovClose=()=>{$('ov').classList.remove('open');render()};
+$('suNext').onclick=()=>{
+  const s0=+$('ov').dataset.s0,s1=+$('ov').dataset.s1;
+  if(s1>s0&&s1>0){
+    $('flN').textContent=s0;ovStep('ovFlame');$('flame').classList.remove('pop');void $('flame').offsetWidth;$('flame').classList.add('pop');
+    setTimeout(()=>{$('flN').textContent=s1;$('flN').classList.add('bump');beep(990)},700);
+    setTimeout(()=>{$('flN').classList.remove('bump');$('skT').textContent=s1+(s1===1?' Tag Serie!':' Tage Serie!');ovStep('ovStreak')},2000);
+  }else ovClose();
+};
+$('skDone').onclick=ovClose;
+// Teilen als Bild
+$('suShare').onclick=async()=>{
+  const x=sum0;if(!x)return;
+  const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d');
+  g.fillStyle='#050505';g.fillRect(0,0,1080,1350);
+  g.fillStyle='#151515';g.beginPath();g.roundRect(70,300,940,760,60);g.fill();
+  const F='Archivo, system-ui, sans-serif';
+  g.fillStyle='#f4f4f2';g.font='800 300px '+F;g.textBaseline='alphabetic';g.fillText(String(x.reps),130,640);
+  const nw=g.measureText(String(x.reps)).width;
+  g.font='700 64px '+F;g.fillText('Liegestütze',170+nw,480);
+  g.fillStyle='#8a8a86';g.font='600 40px '+F;g.fillText($('suD').textContent+' · '+$('suT').textContent,170+nw,545);
+  const cols=[['Gesamtzeit',$('suTot').textContent],['Pause',$('suRest').textContent],['Sätze',$('suSets').textContent]];
+  cols.forEach((v,i)=>{g.fillStyle='#8a8a86';g.font='600 34px '+F;g.fillText(v[0],130+i*290,770);g.fillStyle='#f4f4f2';g.font='800 64px '+F;g.fillText(v[1],130+i*290,850)});
+  g.fillStyle='#8a8a86';g.font='600 34px '+F;g.fillText('Ø pro Liegestütz',130,950);g.fillStyle='#f4f4f2';g.font='800 64px '+F;g.fillText($('suAvg').textContent,130,1020);
+  g.fillStyle='#f4f4f2';g.font='800 72px '+F;g.fillText('stütz',70,180);g.fillStyle='#ff5a1f';g.fillText('.',70+g.measureText('stütz').width,180);
+  c.toBlob(async b=>{
+    const f=new File([b],'stuetz.png',{type:'image/png'});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else await navigator.share({text:x.reps+' Liegestütze'})}catch(e){}
+  },'image/png');
+};
 
 // ---------- Kamera-Zählung ----------
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
